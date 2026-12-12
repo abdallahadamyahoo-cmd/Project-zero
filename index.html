@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>مساعد الورشة الذكي</title>
+  <style>
+    body { font-family: Tahoma, sans-serif; background: #0f172a; color: #f8fafc; padding: 16px; margin: 0; }
+    .container { max-width: 480px; margin: auto; }
+    h2 { color: #38bdf8; text-align: center; margin-bottom: 20px; }
+    label { display: block; margin-top: 12px; font-size: 14px; color: #94a3b8; }
+    select, textarea, button { width: 100%; padding: 14px; margin-top: 6px; border-radius: 10px; border: none; box-sizing: border-box; font-size: 16px; }
+    select, textarea { background: #1e293b; color: #fff; border: 1px solid #334155; }
+    .btn-mic { background: #3b82f6; color: #fff; font-weight: bold; cursor: pointer; margin-top: 12px; }
+    .btn-send { background: #10b981; color: #000; font-weight: bold; cursor: pointer; margin-top: 10px; }
+    #result { background: #1e293b; padding: 16px; border-radius: 10px; margin-top: 18px; white-space: pre-wrap; line-height: 1.7; border-right: 4px solid #10b981; font-size: 15px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>🔧 مساعد الورشة الذكي</h2>
+    
+    <label>اختر السيارة والموديل:</label>
+    <select id="car_id">
+      <option value="kia_cerato_2019">كيا سيراتو (2019 - 2023)</option>
+      <option value="hyundai_elantra_2018">هيونداي إلنترا AD (2016 - 2020)</option>
+      <option value="toyota_corolla_2017">تويوتا كورولا (2014 - 2018)</option>
+      <option value="nissan_sunny_n17">نيسان صني N17</option>
+    </select>
+
+    <label>كود العطل أو وصف المشكلة:</label>
+    <textarea id="problem" rows="3" placeholder="مثال: كود P0300 والعربية بتنتش..."></textarea>
+    
+    <button class="btn-mic" onclick="startVoice()">🎤 اضغط واتكلم بالصوت</button>
+    <button class="btn-send" onclick="askAgent()">🔍 تشخيص العطل</button>
+    
+    <div id="result" style="display:none;"></div>
+  </div>
+
+  <script>
+    // هنحط هنا رابط السيرفر بعد ما نرفعه في الخطوة الجاية
+    const API_URL = "https://YOUR-SERVER-LINK-HERE/diagnose";
+
+    function startVoice() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) return alert("المتصفح لا يدعم التسجيل الصوتي");
+      const recognition = new SpeechRec();
+      recognition.lang = 'ar-EG';
+      recognition.onresult = (e) => {
+        document.getElementById('problem').value = e.results[0][0].transcript;
+      };
+      recognition.start();
+    }
+
+    async function askAgent() {
+      const car_id = document.getElementById('car_id').value;
+      const problem = document.getElementById('problem').value;
+      const resBox = document.getElementById('result');
+      
+      if (!problem.trim()) return alert("اكتب المشكلة أو كود العطل الأول يا هندسة!");
+
+      resBox.style.display = 'block';
+      resBox.innerText = '⏳ جاري الفحص ومراجعة كتالوج العربية...';
+
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ car_id: car_id, problem: problem })
+        });
+        const data = await res.json();
+        resBox.innerText = data.reply || data.detail;
+      } catch (err) {
+        resBox.innerText = '❌ السيرفر لسه بيصحى أو في مشكلة اتصال، جرب تاني بعد 10 ثواني.';
+      }
+    }
+  </script>
+</body>
+</html>
