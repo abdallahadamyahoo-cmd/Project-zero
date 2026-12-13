@@ -79,7 +79,7 @@
       flex-direction: column;
       gap: 12px;
       margin-top: 16px;
-      max-height: 440px;
+      max-height: 450px;
       overflow-y: auto;
       padding: 12px;
       background: rgba(15, 23, 42, 0.65);
@@ -193,7 +193,7 @@
 
     <div class="controls-area">
       <label for="problem" id="input_label">كود العطل أو وصف الأعراض الفنية</label>
-      <textarea id="problem" rows="2" placeholder="أدخل كود الفحص (مثل P0300) أو اسأل سؤال متابعة..."></textarea>
+      <textarea id="problem" rows="2" placeholder="أدخل كود الفحص (مثل P0300 أو B0001) أو صف حالة المركبة..."></textarea>
       
       <div class="btn-row">
         <button class="btn-mic" id="micBtn" onclick="startVoice()">
@@ -222,7 +222,6 @@
       'U3': 'U3xxx_enriched.yaml.txt'
     };
 
-    // مصفوفة لحفظ سياق المحادثة المستمرة
     let chatHistory = [];
     let totalSessionTokens = 0;
 
@@ -271,7 +270,7 @@
       chatBox.style.display = 'none';
       document.getElementById('resetBtn').style.display = 'none';
       document.getElementById('input_label').innerText = 'كود العطل أو وصف الأعراض الفنية';
-      document.getElementById('problem').placeholder = 'أدخل كود الفحص (مثل P0300) أو صف حالة المركبة...';
+      document.getElementById('problem').placeholder = 'أدخل كود الفحص (مثل P0300 أو B0001) أو صف حالة المركبة...';
     }
 
     async function askAgent() {
@@ -283,7 +282,6 @@
       if (!apiKey) return alert("يرجى لصق مفتاح Gemini API في الخانة الأولى.");
       if (!problem) return alert("يرجى إدخال كود العطل أو سؤالك أولاً.");
 
-      // عرض رسالة المهندس في الشات وتفريغ خانة الكتابة
       appendMessage(problem, 'user');
       problemInput.value = '';
       document.getElementById('resetBtn').style.display = 'block';
@@ -293,7 +291,6 @@
       const loadingMsg = appendMessage('جاري التحليل ومطابقة البيانات الهندسية...', 'ai');
 
       try {
-        // البحث في الملفات إذا ذكر المستخدم كود عطل في الرسالة الحالية
         const codeMatch = problem.toUpperCase().match(/\b([BPCU][0-9A-F]{4})\b/);
         let catalogText = "";
 
@@ -308,30 +305,39 @@
               const fullText = await fileRes.text();
               const codeBlockRegex = new RegExp(`- code:\\s*${code}[\\s\\S]*?(?=\\n- code:|$)`, 'i');
               const specificEntry = fullText.match(codeBlockRegex);
-              catalogText = specificEntry ? specificEntry[0] : "";
+              if (specificEntry) {
+                // تنظيف السطور الألماني والروابط لتوفير التوكينز مع إبقاء كل المعلومات الفنية كاملة
+                catalogText = specificEntry[0]
+                  .split('\n')
+                  .filter(line => !line.trim().startsWith('de:') && !line.trim().startsWith('- https://'))
+                  .join('\n');
+              }
             }
           }
         }
 
-        // تجهيز الرسالة الحالية مع بيانات القاعدة الهندسية إن وجدت
         let userContent = `الطراز المختار: ${carName}\nرسالة المهندس: ${problem}`;
         if (catalogText) {
           userContent += `\n\n--- بيانات الكود من القاعدة الهندسية ---\n${catalogText}\n--- نهاية البيانات ---`;
         }
 
-        // إضافة الرسالة لسجل المحادثة
         chatHistory.push({
           role: 'user',
           parts: [{ text: userContent }]
         });
 
-        const systemInstruction = `أنت كبير مهندسي صيانة سيارات محترف في مركز صيانة حديث.
-قواعد العمل الصارمة:
-1. اعتمد على البيانات الفنية المرفقة من القاعدة الهندسية كمرجع أساسي ودقيق للأكواد.
-2. حافظ على سياق الحوار المستمر مع المهندس؛ إذا أخبرك بنتيجة فحص قطعة معينة، انتقل معه للخطوة التالية منطقياً دون تكرار ما سبق.
-3. التزم بمواصفات طراز السيارة المحدد (${carName}) ولا تخلطها بطرازات أخرى.
-4. رتب خطوات الفحص من الأعلى احتمالاً والأسهل للأغلى بلهجة مصرية مهنية واضحة في نقاط منظمة بدون أي إيموجيز.
-5. انقل أي تحذيرات أمان (Safety notes) بوضوح تام.`;
+        // الاحتفاظ بآخر 8 رسائل في السياق لمنع تضخم التوكينز في المحادثات الطويلة
+        if (chatHistory.length > 8) {
+          chatHistory = chatHistory.slice(-8);
+        }
+
+        const systemInstruction = `أنت كبير مهندسي صيانة سيارات محترف تخاطب فنياً داخل ورشة صيانة.
+قواعد الأسلوب الصارمة:
+1. ادخل في صلب الموضوع مباشرة بدون أي مقدمات ترحيبية أو خواتيم إنشائية أو حشو كلامي.
+2. أعطِ الخلاصة الهندسية كاملة: اذكر كل خطوات الفحص الضرورية بالترتيب (من الأسهل والأرخص للأغلى) في نقاط عملية قصيرة ومباشرة (افعل كذا -> قِس كذا -> النتيجة المتوقعة).
+3. اعتمد بدقة على بيانات القاعدة الهندسية المرفقة وطبقها على طراز (${carName}) فقط.
+4. حافظ على سياق الحوار المستمر؛ إذا أخبرك الفني بنتيجة فحص، انتقل للخطوة التالية فوراً دون تكرار ما سبق.
+5. اذكر تحذير الأمان (إن وجد) في سطر واضح ومباشر في البداية، بدون أي إيموجيز.`;
 
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`, {
           method: 'POST',
@@ -347,21 +353,20 @@
 
         const aiReply = data.candidates[0].content.parts[0].text;
         
-        // حفظ رد الذكاء الاصطناعي في الذاكرة لاستكمال الحوار
         chatHistory.push({
           role: 'model',
           parts: [{ text: aiReply }]
         });
 
-        // حساب استهلاك التوكينز
-        const usage = data.usageMetadata || { promptTokenCount: 0, candidatesTokenCount: 0, totalTokenCount: 0 };
-        totalSessionTokens += (usage.totalTokenCount || 0);
+        // حساب استهلاك التوكينز بدقة
+        const usage = data.usageMetadata || {};
+        const replyTokens = usage.totalTokenCount || ((usage.promptTokenCount || 0) + (usage.candidatesTokenCount || 0));
+        totalSessionTokens += replyTokens;
 
         loadingMsg.remove();
-        appendMessage(aiReply, 'ai', { total: usage.totalTokenCount });
+        appendMessage(aiReply, 'ai', { total: replyTokens });
 
       } catch (err) {
-        // إزالة الرسالة الأخيرة من الذاكرة في حالة الفشل حتى لا تفسد السياق
         chatHistory.pop();
         loadingMsg.remove();
         appendMessage('تنبيه: ' + err.message, 'error');
