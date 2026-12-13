@@ -11,17 +11,13 @@
       --card-bg: rgba(30, 41, 59, 0.75);
       --border-color: rgba(148, 163, 184, 0.15);
       --primary-grad: linear-gradient(135deg, #0284c7 0%, #2563eb 100%);
-      --primary-hover: linear-gradient(135deg, #0369a1 0%, #1d4ed8 100%);
       --secondary-grad: linear-gradient(135deg, #334155 0%, #1e293b 100%);
       --accent-amber: #f59e0b;
       --text-main: #f1f5f9;
       --text-muted: #94a3b8;
     }
 
-    * {
-      box-sizing: border-box;
-      font-family: 'Cairo', sans-serif;
-    }
+    * { box-sizing: border-box; font-family: 'Cairo', sans-serif; }
 
     body {
       background: var(--bg-gradient);
@@ -59,26 +55,13 @@
       background: linear-gradient(90deg, #38bdf8, #818cf8);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
-      letter-spacing: 0.3px;
     }
 
-    .header span {
-      font-size: 12px;
-      color: var(--text-muted);
-      display: block;
-      margin-top: 4px;
-    }
+    .header span { font-size: 12px; color: var(--text-muted); display: block; margin-top: 4px; }
 
-    label {
-      display: block;
-      margin-top: 14px;
-      margin-bottom: 6px;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-muted);
-    }
+    label { display: block; margin-top: 14px; margin-bottom: 6px; font-size: 13px; font-weight: 600; color: var(--text-muted); }
 
-    select, textarea {
+    select, textarea, input {
       width: 100%;
       padding: 13px 14px;
       border-radius: 10px;
@@ -86,21 +69,11 @@
       color: var(--text-main);
       border: 1px solid #334155;
       font-size: 15px;
-      transition: border-color 0.2s, box-shadow 0.2s;
     }
 
-    select:focus, textarea:focus {
-      outline: none;
-      border-color: #38bdf8;
-      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15);
-    }
+    select:focus, textarea:focus, input:focus { outline: none; border-color: #38bdf8; }
 
-    .btn-group {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      margin-top: 18px;
-    }
+    .btn-group { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
 
     button {
       width: 100%;
@@ -114,33 +87,11 @@
       align-items: center;
       justify-content: center;
       gap: 8px;
-      transition: transform 0.15s, opacity 0.2s;
     }
 
-    button:active {
-      transform: scale(0.98);
-    }
-
-    .btn-mic {
-      background: var(--secondary-grad);
-      color: var(--text-main);
-      border: 1px solid #475569;
-    }
-
-    .btn-mic.recording {
-      border-color: var(--accent-amber);
-      color: var(--accent-amber);
-    }
-
-    .btn-send {
-      background: var(--primary-grad);
-      color: #ffffff;
-      box-shadow: 0 4px 15px rgba(37, 99, 235, 0.35);
-    }
-
-    .btn-send:hover {
-      background: var(--primary-hover);
-    }
+    .btn-mic { background: var(--secondary-grad); color: var(--text-main); border: 1px solid #475569; }
+    .btn-mic.recording { border-color: var(--accent-amber); color: var(--accent-amber); }
+    .btn-send { background: var(--primary-grad); color: #ffffff; box-shadow: 0 4px 15px rgba(37, 99, 235, 0.35); }
 
     #result {
       background: linear-gradient(180deg, #0f172a 0%, #131c31 100%);
@@ -155,16 +106,8 @@
       color: #e2e8f0;
     }
 
-    .status-error {
-      border-right-color: var(--accent-amber) !important;
-      color: #fcd34d !important;
-    }
-
-    svg {
-      width: 18px;
-      height: 18px;
-      fill: currentColor;
-    }
+    .status-error { border-right-color: var(--accent-amber) !important; color: #fcd34d !important; }
+    svg { width: 18px; height: 18px; fill: currentColor; }
   </style>
 </head>
 <body>
@@ -173,17 +116,21 @@
       <h1>نظام التشخيص الهندسي للمركبات</h1>
       <span>وحدة الفحص الذكي وتحليل أكواد الأعطال OBD-II</span>
     </div>
+
+    <label for="api_key">مفتاح التشغيل (يحفظ تلقائياً على جهازك فقط)</label>
+    <input type="password" id="api_key" placeholder="الصق مفتاح Gemini API هنا مرة واحدة">
     
-    <label for="car_id">طراز وسنة صنع المركبة</label>
-    <select id="car_id">
-      <option value="kia_cerato_2019">كيا سيراتو (2019 - 2023)</option>
-      <option value="hyundai_elantra_2018">هيونداي إلنترا AD (2016 - 2020)</option>
-      <option value="toyota_corolla_2017">تويوتا كورولا (2014 - 2018)</option>
-      <option value="nissan_sunny_n17">نيسان صني N17</option>
+    <label for="car_model">طراز وسنة صنع المركبة</label>
+    <select id="car_model">
+      <option value="تشخيص عام (OBD-II قياسي)">تشخيص عام (OBD-II قياسي)</option>
+      <option value="كيا سيراتو (2019 - 2023)">كيا سيراتو (2019 - 2023)</option>
+      <option value="هيونداي إلنترا AD (2016 - 2020)">هيونداي إلنترا AD (2016 - 2020)</option>
+      <option value="تويوتا كورولا (2014 - 2018)">تويوتا كورولا (2014 - 2018)</option>
+      <option value="نيسان صني N17">نيسان صني N17</option>
     </select>
 
     <label for="problem">كود العطل أو وصف الأعراض الفنية</label>
-    <textarea id="problem" rows="3" placeholder="أدخل كود الفحص (مثل P0300) أو صف حالة المحرك..."></textarea>
+    <textarea id="problem" rows="3" placeholder="أدخل كود الفحص (مثل P0300 أو B0001) أو صف حالة المركبة..."></textarea>
     
     <div class="btn-group">
       <button class="btn-mic" id="micBtn" onclick="startVoice()">
@@ -201,55 +148,96 @@
   </div>
 
   <script>
-    const API_URL = "https://YOUR-SERVER-LINK-HERE/diagnose";
+    // ربط أول حرفين من الكود بالملف المطابق له بالظبط
+    const DTC_FILES = {
+      'B0': 'B0xxx_enriched.yaml.txt',
+      'C0': 'C0xxx_enriched.yaml.txt',
+      'P0': 'P0xxx_enriched.yaml.txt',
+      'P2': 'P2xxx_enriched.yaml.txt',
+      'P3': 'P3xxx_enriched.yaml.txt',
+      'U0': 'U0xxx_enriched.yaml.txt',
+      'U3': 'U3xxx_enriched.yaml.txt'
+    };
+
+    const keyInput = document.getElementById('api_key');
+    keyInput.value = localStorage.getItem('gemini_key') || '';
+    keyInput.addEventListener('input', () => localStorage.setItem('gemini_key', keyInput.value.trim()));
 
     function startVoice() {
       const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SpeechRec) return alert("المتصفح الحالي لا يدعم الإدخال الصوتي.");
-      
       const micBtn = document.getElementById('micBtn');
       const micText = document.getElementById('micText');
       const recognition = new SpeechRec();
       recognition.lang = 'ar-EG';
-
-      recognition.onstart = () => {
-        micBtn.classList.add('recording');
-        micText.innerText = 'جاري الاستماع...';
-      };
-
-      recognition.onend = () => {
-        micBtn.classList.remove('recording');
-        micText.innerText = 'إدخال صوتي';
-      };
-
-      recognition.onresult = (e) => {
-        document.getElementById('problem').value = e.results[0][0].transcript;
-      };
+      recognition.onstart = () => { micBtn.classList.add('recording'); micText.innerText = 'جاري الاستماع...'; };
+      recognition.onend = () => { micBtn.classList.remove('recording'); micText.innerText = 'إدخال صوتي'; };
+      recognition.onresult = (e) => { document.getElementById('problem').value = e.results[0][0].transcript; };
       recognition.start();
     }
 
     async function askAgent() {
-      const car_id = document.getElementById('car_id').value;
-      const problem = document.getElementById('problem').value;
+      const apiKey = keyInput.value.trim();
+      const carName = document.getElementById('car_model').value;
+      const problem = document.getElementById('problem').value.trim();
       const resBox = document.getElementById('result');
-      
-      if (!problem.trim()) return alert("يرجى إدخال كود العطل أو وصف المشكلة أولاً.");
+
+      if (!apiKey) return alert("يرجى لصق مفتاح Gemini API في الخانة الأولى.");
+      if (!problem) return alert("يرجى إدخال كود العطل أو وصف المشكلة أولاً.");
 
       resBox.style.display = 'block';
       resBox.classList.remove('status-error');
-      resBox.innerText = 'جاري تحليل البيانات ومطابقة الأكواد الهندسية...';
+      resBox.innerText = 'جاري تحديد قاعدة البيانات ومطابقة الكود الهندسي...';
 
       try {
-        const res = await fetch(API_URL, {
+        // استخراج كود العطل وتحديد ملفه من أول حرفين (مثل P0 أو B0)
+        const codeMatch = problem.toUpperCase().match(/\b([BPCU][0-9A-F]{4})\b/);
+        let catalogText = "";
+
+        if (codeMatch) {
+          const code = codeMatch[1];
+          const prefix = code.substring(0, 2);
+          const fileName = DTC_FILES[prefix];
+
+          if (fileName) {
+            const fileRes = await fetch(`./${fileName}`);
+            if (fileRes.ok) {
+              const fullText = await fileRes.text();
+              // قص بلوك الكود المحدد فقط من الملف لسرعة فائقة ودقة 100%
+              const codeBlockRegex = new RegExp(`- code:\\s*${code}[\\s\\S]*?(?=\\n- code:|$)`, 'i');
+              const specificEntry = fullText.match(codeBlockRegex);
+              catalogText = specificEntry ? specificEntry[0] : "";
+            }
+          }
+        }
+
+        const prompt = `أنت كبير مهندسي صيانة سيارات محترف.
+قواعد العمل الصارمة:
+1. اعتمد على البيانات الفنية المرفقة أدناه كمرجع أساسي ودقيق للكود (الأسباب، القطع المتأثرة، الأعراض، وتحذيرات الأمان).
+2. إذا اختار المهندس طراز سيارة محدد (${carName})، فقم بتطبيق التحليل على هذا الطراز وتوضيح ما يخصه.
+3. رتب خطوات الفحص للمهندس من الأعلى احتمالاً والأسهل للأغلى بلهجة مصرية مهنية واضحة في نقاط منظمة بدون أي إيموجيز.
+4. انقل أي تحذيرات أمان (Safety notes) واردة في البيانات بوضوح تام.
+
+${catalogText ? `--- بيانات الكود من القاعدة الهندسية ---\n${catalogText}\n--- نهاية البيانات ---` : 'ملاحظة: الكود أو الوصف غير موجود في الملفات المرفقة، اعتمد على الخبرة الهندسية القياسية بدقة.'}
+
+الطراز المختار: ${carName}
+استفسار المهندس / كود العطل: ${problem}`;
+
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ car_id: car_id, problem: problem })
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { temperature: 0.1 }
+          })
         });
+
         const data = await res.json();
-        resBox.innerText = data.reply || data.detail;
+        if (data.error) throw new Error(data.error.message);
+        resBox.innerText = data.candidates[0].content.parts[0].text;
       } catch (err) {
         resBox.classList.add('status-error');
-        resBox.innerText = 'تعذر الاتصال بخادم التشخيص حالياً. يرجى المحاولة مرة أخرى بعد قليل.';
+        resBox.innerText = 'تنبيه: ' + err.message;
       }
     }
   </script>
