@@ -186,9 +186,9 @@
     <div id="admin_panel">
       <h3>لوحة توليد كود الاشتراك الشهري (خاصة بك)</h3>
       <label>1. الصق مفتاح Gemini API الحقيقي:</label>
-      <input type="text" id="raw_api_key" placeholder="AIzaSy...">
-      <label>2. اكتب كود الاشتراك الجديد لهذا الشهر (مثلاً VIP-DEC):</label>
-      <input type="text" id="new_passcode" placeholder="VIP-DEC">
+      <input type="text" id="raw_api_key" placeholder="AIzaSy... أو AQ...">
+      <label>2. اكتب كود الاشتراك الجديد لهذا الشهر (مثلاً Gen76):</label>
+      <input type="text" id="new_passcode" placeholder="Gen76">
       <button class="btn-send" style="width:100%; margin-top:10px; background: #d97706;" onclick="generateCipher()">توليد ونسخ النص المشفر</button>
       <textarea id="cipher_output" rows="2" readonly style="margin-top:8px; font-size:12px; direction:ltr;" placeholder="سيظهر النص المشفر هنا..."></textarea>
     </div>
@@ -243,7 +243,6 @@
     let chatHistory = [];
     let totalSessionTokens = 0;
 
-    // دوال التشفير وفك التشفير بالكود الرمزي
     function xorCipher(text, pass) {
       let result = '';
       for (let i = 0; i < text.length; i++) {
@@ -259,8 +258,7 @@
     function decryptApiKey(cipherText, passcode) {
       try {
         const decoded = xorCipher(atob(cipherText), passcode);
-        // مفتاح Gemini يبدأ دائماً بـ AIza
-        return decoded.startsWith("AIza") ? decoded : null;
+        return (decoded.startsWith("AIza") || decoded.startsWith("AQ.")) ? decoded : null;
       } catch (e) {
         return null;
       }
@@ -269,7 +267,9 @@
     function generateCipher() {
       const rawKey = document.getElementById('raw_api_key').value.trim();
       const pass = document.getElementById('new_passcode').value.trim();
-      if (!rawKey.startsWith("AIza")) return alert("تأكد من لصق مفتاح Gemini الصحيح (يبدأ بـ AIza)");
+      if (!rawKey.startsWith("AIza") && !rawKey.startsWith("AQ.")) {
+        return alert("تأكد من لصق مفتاح Gemini الصحيح (يبدأ بـ AIza أو AQ.)");
+      }
       if (!pass) return alert("اكتب كود الاشتراك الجديد أولاً");
       
       const cipher = encryptApiKey(rawKey, pass);
@@ -345,7 +345,6 @@
 
       if (!passcode) return alert("يرجى إدخال كود تفعيل الاشتراك الشهري أولاً.");
       
-      // فك التشفير بالكود الرمزي المدخل
       const apiKey = decryptApiKey(ENCRYPTED_KEY, passcode);
       if (!apiKey) {
         return alert("كود الاشتراك غير صحيح أو انتهت صلاحيته لهذا الشهر. تواصل مع الإدارة للتجديد.");
