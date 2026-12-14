@@ -73,7 +73,17 @@
 
     select:focus, textarea:focus, input:focus { outline: none; border-color: #38bdf8; }
 
-    /* منطقة الشات المستمر */
+    /* لوحة التشفير السرية للأدمن */
+    #admin_panel {
+      display: none;
+      background: rgba(245, 158, 11, 0.08);
+      border: 1px dashed var(--accent-amber);
+      border-radius: 12px;
+      padding: 14px;
+      margin-top: 12px;
+    }
+    #admin_panel h3 { margin: 0 0 8px 0; font-size: 14px; color: var(--accent-amber); }
+
     #chat_box {
       display: none;
       flex-direction: column;
@@ -127,15 +137,8 @@
       justify-content: space-between;
     }
 
-    .controls-area {
-      margin-top: 14px;
-    }
-
-    .btn-row {
-      display: flex;
-      gap: 8px;
-      margin-top: 10px;
-    }
+    .controls-area { margin-top: 14px; }
+    .btn-row { display: flex; gap: 8px; margin-top: 10px; }
 
     button {
       padding: 12px;
@@ -176,8 +179,19 @@
       <span>وحدة الفحص التفاعلي وتحليل أكواد الأعطال OBD-II</span>
     </div>
 
-    <label for="api_key">مفتاح التشغيل (محفوظ على جهازك)</label>
-    <input type="password" id="api_key" placeholder="الصق مفتاح Gemini API هنا مرة واحدة">
+    <label for="sub_code">كود تفعيل الاشتراك الشهري</label>
+    <input type="text" id="sub_code" placeholder="أدخل كود الاشتراك الخاص بالورشة">
+
+    <!-- لوحة الأدمن المخفية لتوليد التشفير الشهري -->
+    <div id="admin_panel">
+      <h3>لوحة توليد كود الاشتراك الشهري (خاصة بك)</h3>
+      <label>1. الصق مفتاح Gemini API الحقيقي:</label>
+      <input type="text" id="raw_api_key" placeholder="AIzaSy...">
+      <label>2. اكتب كود الاشتراك الجديد لهذا الشهر (مثلاً VIP-DEC):</label>
+      <input type="text" id="new_passcode" placeholder="VIP-DEC">
+      <button class="btn-send" style="width:100%; margin-top:10px; background: #d97706;" onclick="generateCipher()">توليد ونسخ النص المشفر</button>
+      <textarea id="cipher_output" rows="2" readonly style="margin-top:8px; font-size:12px; direction:ltr;" placeholder="سيظهر النص المشفر هنا..."></textarea>
+    </div>
     
     <label for="car_model">طراز وسنة صنع المركبة</label>
     <select id="car_model">
@@ -188,7 +202,6 @@
       <option value="نيسان صني N17">نيسان صني N17</option>
     </select>
 
-    <!-- سجل المحادثة المستمرة -->
     <div id="chat_box"></div>
 
     <div class="controls-area">
@@ -212,6 +225,11 @@
   </div>
 
   <script>
+    // =========================================================================
+    // ضع هنا النص المشفر الذي ستولده من لوحة الأدمن كل شهر
+    const ENCRYPTED_KEY = "ضع_النص_المشفر_هنا";
+    // =========================================================================
+
     const DTC_FILES = {
       'B0': 'B0xxx_enriched.yaml.txt',
       'C0': 'C0xxx_enriched.yaml.txt',
@@ -225,9 +243,55 @@
     let chatHistory = [];
     let totalSessionTokens = 0;
 
-    const keyInput = document.getElementById('api_key');
-    keyInput.value = localStorage.getItem('gemini_key') || '';
-    keyInput.addEventListener('input', () => localStorage.setItem('gemini_key', keyInput.value.trim()));
+    // دوال التشفير وفك التشفير بالكود الرمزي
+    function xorCipher(text, pass) {
+      let result = '';
+      for (let i = 0; i < text.length; i++) {
+        result += String.fromCharCode(text.charCodeAt(i) ^ pass.charCodeAt(i % pass.length));
+      }
+      return result;
+    }
+
+    function encryptApiKey(apiKey, passcode) {
+      return btoa(xorCipher(apiKey, passcode));
+    }
+
+    function decryptApiKey(cipherText, passcode) {
+      try {
+        const decoded = xorCipher(atob(cipherText), passcode);
+        // مفتاح Gemini يبدأ دائماً بـ AIza
+        return decoded.startsWith("AIza") ? decoded : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function generateCipher() {
+      const rawKey = document.getElementById('raw_api_key').value.trim();
+      const pass = document.getElementById('new_passcode').value.trim();
+      if (!rawKey.startsWith("AIza")) return alert("تأكد من لصق مفتاح Gemini الصحيح (يبدأ بـ AIza)");
+      if (!pass) return alert("اكتب كود الاشتراك الجديد أولاً");
+      
+      const cipher = encryptApiKey(rawKey, pass);
+      const outBox = document.getElementById('cipher_output');
+      outBox.value = cipher;
+      outBox.select();
+      navigator.clipboard?.writeText(cipher);
+      alert("تم توليد النص المشفر ونسخه! الصقه مكان ENCRYPTED_KEY في ملف index.html على GitHub.");
+    }
+
+    const subInput = document.getElementById('sub_code');
+    subInput.value = localStorage.getItem('workshop_sub_code') || '';
+    
+    subInput.addEventListener('input', () => {
+      const val = subInput.value.trim();
+      if (val === 'ADMIN_ENCRYPT') {
+        document.getElementById('admin_panel').style.display = 'block';
+      } else {
+        document.getElementById('admin_panel').style.display = 'none';
+        localStorage.setItem('workshop_sub_code', val);
+      }
+    });
 
     function startVoice() {
       const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -274,12 +338,19 @@
     }
 
     async function askAgent() {
-      const apiKey = keyInput.value.trim();
+      const passcode = subInput.value.trim();
       const carName = document.getElementById('car_model').value;
       const problemInput = document.getElementById('problem');
       const problem = problemInput.value.trim();
 
-      if (!apiKey) return alert("يرجى لصق مفتاح Gemini API في الخانة الأولى.");
+      if (!passcode) return alert("يرجى إدخال كود تفعيل الاشتراك الشهري أولاً.");
+      
+      // فك التشفير بالكود الرمزي المدخل
+      const apiKey = decryptApiKey(ENCRYPTED_KEY, passcode);
+      if (!apiKey) {
+        return alert("كود الاشتراك غير صحيح أو انتهت صلاحيته لهذا الشهر. تواصل مع الإدارة للتجديد.");
+      }
+
       if (!problem) return alert("يرجى إدخال كود العطل أو سؤالك أولاً.");
 
       appendMessage(problem, 'user');
@@ -306,7 +377,6 @@
               const codeBlockRegex = new RegExp(`- code:\\s*${code}[\\s\\S]*?(?=\\n- code:|$)`, 'i');
               const specificEntry = fullText.match(codeBlockRegex);
               if (specificEntry) {
-                // تنظيف السطور الألماني والروابط لتوفير التوكينز مع إبقاء كل المعلومات الفنية كاملة
                 catalogText = specificEntry[0]
                   .split('\n')
                   .filter(line => !line.trim().startsWith('de:') && !line.trim().startsWith('- https://'))
@@ -326,7 +396,6 @@
           parts: [{ text: userContent }]
         });
 
-        // الاحتفاظ بآخر 8 رسائل في السياق لمنع تضخم التوكينز في المحادثات الطويلة
         if (chatHistory.length > 8) {
           chatHistory = chatHistory.slice(-8);
         }
@@ -358,7 +427,6 @@
           parts: [{ text: aiReply }]
         });
 
-        // حساب استهلاك التوكينز بدقة
         const usage = data.usageMetadata || {};
         const replyTokens = usage.totalTokenCount || ((usage.promptTokenCount || 0) + (usage.candidatesTokenCount || 0));
         totalSessionTokens += replyTokens;
