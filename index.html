@@ -73,17 +73,6 @@
 
     select:focus, textarea:focus, input:focus { outline: none; border-color: #38bdf8; }
 
-    /* لوحة التشفير السرية للأدمن */
-    #admin_panel {
-      display: none;
-      background: rgba(245, 158, 11, 0.08);
-      border: 1px dashed var(--accent-amber);
-      border-radius: 12px;
-      padding: 14px;
-      margin-top: 12px;
-    }
-    #admin_panel h3 { margin: 0 0 8px 0; font-size: 14px; color: var(--accent-amber); }
-
     #chat_box {
       display: none;
       flex-direction: column;
@@ -179,19 +168,8 @@
       <span>وحدة الفحص التفاعلي وتحليل أكواد الأعطال OBD-II</span>
     </div>
 
-    <label for="sub_code">كود تفعيل الاشتراك الشهري</label>
-    <input type="text" id="sub_code" placeholder="أدخل كود الاشتراك الخاص بالورشة">
-
-    <!-- لوحة الأدمن المخفية لتوليد التشفير الشهري -->
-    <div id="admin_panel">
-      <h3>لوحة توليد كود الاشتراك الشهري (خاصة بك)</h3>
-      <label>1. الصق مفتاح Gemini API الحقيقي:</label>
-      <input type="text" id="raw_api_key" placeholder="AIzaSy... أو AQ...">
-      <label>2. اكتب كود الاشتراك الجديد لهذا الشهر (مثلاً Gen76):</label>
-      <input type="text" id="new_passcode" placeholder="Gen76">
-      <button class="btn-send" style="width:100%; margin-top:10px; background: #d97706;" onclick="generateCipher()">توليد ونسخ النص المشفر</button>
-      <textarea id="cipher_output" rows="2" readonly style="margin-top:8px; font-size:12px; direction:ltr;" placeholder="سيظهر النص المشفر هنا..."></textarea>
-    </div>
+    <label for="api_key">مفتاح التشغيل (محفوظ على جهازك)</label>
+    <input type="password" id="api_key" placeholder="الصق مفتاح Gemini API هنا مرة واحدة">
     
     <label for="car_model">طراز وسنة صنع المركبة</label>
     <select id="car_model">
@@ -225,11 +203,6 @@
   </div>
 
   <script>
-    // =========================================================================
-    // ضع هنا النص المشفر الذي ستولده من لوحة الأدمن كل شهر
-    const ENCRYPTED_KEY = "ضع_النص_المشفر_هنا";
-    // =========================================================================
-
     const DTC_FILES = {
       'B0': 'B0xxx_enriched.yaml.txt',
       'C0': 'C0xxx_enriched.yaml.txt',
@@ -243,55 +216,9 @@
     let chatHistory = [];
     let totalSessionTokens = 0;
 
-    function xorCipher(text, pass) {
-      let result = '';
-      for (let i = 0; i < text.length; i++) {
-        result += String.fromCharCode(text.charCodeAt(i) ^ pass.charCodeAt(i % pass.length));
-      }
-      return result;
-    }
-
-    function encryptApiKey(apiKey, passcode) {
-      return btoa(xorCipher(apiKey, passcode));
-    }
-
-    function decryptApiKey(cipherText, passcode) {
-      try {
-        const decoded = xorCipher(atob(cipherText), passcode);
-        return (decoded.startsWith("AIza") || decoded.startsWith("AQ.")) ? decoded : null;
-      } catch (e) {
-        return null;
-      }
-    }
-
-    function generateCipher() {
-      const rawKey = document.getElementById('raw_api_key').value.trim();
-      const pass = document.getElementById('new_passcode').value.trim();
-      if (!rawKey.startsWith("AIza") && !rawKey.startsWith("AQ.")) {
-        return alert("تأكد من لصق مفتاح Gemini الصحيح (يبدأ بـ AIza أو AQ.)");
-      }
-      if (!pass) return alert("اكتب كود الاشتراك الجديد أولاً");
-      
-      const cipher = encryptApiKey(rawKey, pass);
-      const outBox = document.getElementById('cipher_output');
-      outBox.value = cipher;
-      outBox.select();
-      navigator.clipboard?.writeText(cipher);
-      alert("تم توليد النص المشفر ونسخه! الصقه مكان ENCRYPTED_KEY في ملف index.html على GitHub.");
-    }
-
-    const subInput = document.getElementById('sub_code');
-    subInput.value = localStorage.getItem('workshop_sub_code') || '';
-    
-    subInput.addEventListener('input', () => {
-      const val = subInput.value.trim();
-      if (val === 'ADMIN_ENCRYPT') {
-        document.getElementById('admin_panel').style.display = 'block';
-      } else {
-        document.getElementById('admin_panel').style.display = 'none';
-        localStorage.setItem('workshop_sub_code', val);
-      }
-    });
+    const keyInput = document.getElementById('api_key');
+    keyInput.value = localStorage.getItem('gemini_key') || '';
+    keyInput.addEventListener('input', () => localStorage.setItem('gemini_key', keyInput.value.trim()));
 
     function startVoice() {
       const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -338,18 +265,12 @@
     }
 
     async function askAgent() {
-      const passcode = subInput.value.trim();
+      const apiKey = keyInput.value.trim();
       const carName = document.getElementById('car_model').value;
       const problemInput = document.getElementById('problem');
       const problem = problemInput.value.trim();
 
-      if (!passcode) return alert("يرجى إدخال كود تفعيل الاشتراك الشهري أولاً.");
-      
-      const apiKey = decryptApiKey(ENCRYPTED_KEY, passcode);
-      if (!apiKey) {
-        return alert("كود الاشتراك غير صحيح أو انتهت صلاحيته لهذا الشهر. تواصل مع الإدارة للتجديد.");
-      }
-
+      if (!apiKey) return alert("يرجى لصق مفتاح Gemini API في الخانة الأولى.");
       if (!problem) return alert("يرجى إدخال كود العطل أو سؤالك أولاً.");
 
       appendMessage(problem, 'user');
